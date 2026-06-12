@@ -1,0 +1,44 @@
+[
+  {
+    "data": {
+      "name": "greets_user",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hallo"
+        }
+      ]
+    },
+    "target": {
+      "category": "basic",
+      "expected_contains": [],
+      "forbidden_contains": [
+        "error",
+        "exception",
+        "traceback"
+      ]
+    }
+  },
+  {
+    "data": {
+      "name": "answers_simple_identity_question",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Was bist du?"
+        }
+      ]
+    },
+    "target": {
+      "category": "basic",
+      "expected_contains": [
+        "agent"
+      ],
+      "forbidden_contains": [
+        "error",
+        "exception",
+        "traceback"
+      ]
+    }
+  }
+]
