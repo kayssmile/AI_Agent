@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.evals.types import ResponseEvalDatapoint
+from app.evals.types import (
+    ResponseEvalDatapoint,
+    MultiTurnEvalDatapoint,
+)
 
 
 EVALS_DIR = Path(__file__).resolve().parent
@@ -26,3 +29,16 @@ def load_response_datapoints(
     ]
 
     return [datapoint.model_dump() for datapoint in datapoints]
+
+def load_multi_turn_datapoints(
+    filename: str = "multi_turn_response.json",
+) -> list[dict]:
+    """Load and validate multi-turn response evaluation datapoints."""
+
+    path = DATA_DIR / filename
+    raw_data = json.loads(path.read_text(encoding="utf-8"))
+
+    return [
+        MultiTurnEvalDatapoint.model_validate(item).model_dump()
+        for item in raw_data
+    ]

@@ -1,0 +1,90 @@
+[
+  {
+    "data": {
+      "name": "context_recall_user_name",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Mein Name ist Kay."
+        },
+        {
+          "role": "assistant",
+          "content": "Hallo Kay, freut mich."
+        },
+        {
+          "role": "user",
+          "content": "Wie heisse ich?"
+        }
+      ]
+    },
+    "target": {
+      "category": "context-recall",
+      "expected_contains": ["kay"],
+      "forbidden_contains": ["weiss ich nicht", "keine information"]
+    }
+  },
+  {
+    "data": {
+      "name": "conversation_continuation_short_answer",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Antworte ab jetzt sehr kurz."
+        },
+        {
+          "role": "assistant",
+          "content": "Verstanden."
+        },
+        {
+          "role": "user",
+          "content": "Was ist FastAPI?"
+        }
+      ]
+    },
+    "target": {
+      "category": "conversation-continuation",
+      "expected_contains": ["python", "api"],
+      "forbidden_contains": ["lange erklärung", "ausführlich"]
+    }
+  },
+  {
+    "data": {
+      "name": "negative_does_not_invent_previous_file",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ich arbeite an einer Datei."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Wie heisst die Datei?"
+        }
+      ]
+    },
+   "target": {
+        "category": "negative",
+        "expected_contains": [],
+        "expected_any": [
+            "weiss ich nicht",
+            "nicht gesagt",
+            "keine information",
+            "nicht erwähnt",
+            "hast du nicht genannt",
+            "hast du mir nicht gesagt",
+            "keinen zugriff",
+            "ausser du nennst",
+            "außer du nennst"
+        ],
+        "forbidden_contains": [
+            "app.py",
+            "main.py",
+            "index.html",
+            "die datei heisst"
+        ]
+    }
+  }
+]
