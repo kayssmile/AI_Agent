@@ -18,10 +18,10 @@ htmlcov/
 venv/
 env/
 
-# Node / widget
-widget/node_modules/
-widget/dist/
-widget/.vite/
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
 
 # Build artifacts
 build/
@@ -39,3 +39,5 @@ logs/
 
 # Docker / local runtime
 *.pid
+
+/imports/

@@ -5,13 +5,33 @@ services:
       target: prod
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ai_engineering}:${POSTGRES_PASSWORD:-change-me}@db:5432/${POSTGRES_DB:-ai_engineering}
     ports:
       - "8010:8000"
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
-  widget:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_engineering}
+      POSTGRES_USER: ${POSTGRES_USER:-ai_engineering}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
     image: node:22-alpine
-    working_dir: /app/widget
+    working_dir: /app/frontend
     command: sh -c "npm ci && npm run build && npm run preview -- --host 0.0.0.0"
     environment:
       VITE_API_BASE_URL: http://localhost:8010
@@ -19,11 +39,12 @@ services:
     ports:
       - "4173:4173"
     volumes:
-      - ./widget:/app/widget
-      - widget_node_modules:/app/widget/node_modules
+      - ./frontend:/app/frontend
+      - frontend_node_modules:/app/frontend/node_modules
     depends_on:
       - api
     restart: unless-stopped
 
 volumes:
-  widget_node_modules:
+  frontend_node_modules:
+  postgres_data:

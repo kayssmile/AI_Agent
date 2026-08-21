@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8010";
 const apiKey = import.meta.env.VITE_API_KEY ?? "change-me";
@@ -129,11 +130,13 @@ async function scrollToBottom() {
 <template>
   <main class="page">
     <section class="intro">
-      <p class="eyebrow">Chat Widget</p>
+      <RouterLink to="/" class="back-link">
+        ← Zurück zur Übersicht
+      </RouterLink>
+
+      <p class="eyebrow">Chat-Interface</p>
       <h1>Chat Agent</h1>
-      <p>
-        Chat InterfaceSetup for the streaming FastAPI backend 
-      </p>
+      <p>Chat Interface für das Streaming-FastAPI-Backend.</p>
     </section>
 
     <section class="widget">
