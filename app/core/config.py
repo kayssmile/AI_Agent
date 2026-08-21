@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     # This protects your own backend endpoints. It is not the OpenAI API key.
     api_key: str = "change-me"
 
+    # PostgreSQL connection inside the Docker Compose network.
+    database_url: str = (
+    "postgresql+psycopg://"
+    "ai_engineering:change-me@db:5432/ai_engineering"
+    )
+
     # Laminar tracing/evals. The project API key is optional so local dev still
     # works without tracing.
     lmnr_project_api_key: str | None = None

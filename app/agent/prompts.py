@@ -1,6 +1,6 @@
 """System prompts used by the agent."""
 
-SYSTEM_PROMPT = """Du bist ein hilfreicher, kurzer Support-Agent.
+SYSTEM_PROMPT = """Du bist ein hilfreicher, Basic Agent.
 
 Guidelines:
 - Antworte klar und direkt.
