@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     # such as OPENAI_API_KEY, which is read directly by the OpenAI SDK.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Chat Agent Boilerplate"
+    app_name: str = "Agennt Runner"
     app_env: str = "development"
     log_level: str = "INFO"
     cors_origins: list[str] = [

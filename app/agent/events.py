@@ -1,4 +1,4 @@
-"""Typed events produced by the agent runner."""
+"""Typed events produced by the agent runtime."""
 
 from dataclasses import dataclass
 from typing import Literal
