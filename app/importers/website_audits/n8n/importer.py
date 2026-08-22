@@ -1,4 +1,4 @@
-"""Database upsert operations for imported n8n audit data."""
+"""Upsert imported n8n website audit data."""
 
 from dataclasses import dataclass
 from typing import TypeVar
@@ -13,7 +13,7 @@ from app.db.models import (
 
 @dataclass
 class ImportStats:
-    """Collect statistics for one imported table."""
+    """Statistics for one imported table."""
 
     inserted: int = 0
     updated: int = 0
@@ -28,10 +28,7 @@ def update_model_fields(
     incoming: ModelType,
 ) -> bool:
     """
-    Copy changed fields from an imported model to a database model.
-
-    Primary keys are never changed because other tables may already
-    reference them.
+    Copy changed fields without changing the primary key.
 
     Returns:
         True if at least one field was changed.
@@ -59,12 +56,7 @@ def upsert_audit_results(
     session: Session,
     records: list[WebsiteAuditResult],
 ) -> ImportStats:
-    """
-    Insert new audit results and update existing audit results.
-
-    The source ID is preserved because AI assessments and future
-    outreach records reference the audit result through this ID.
-    """
+    """Insert, update or skip website audit results."""
     stats = ImportStats()
 
     for incoming in records:
@@ -79,7 +71,6 @@ def upsert_audit_results(
             continue
 
         if update_model_fields(existing, incoming):
-            session.add(existing)
             stats.updated += 1
         else:
             stats.unchanged += 1
@@ -91,12 +82,7 @@ def upsert_ai_assessments(
     session: Session,
     records: list[WebsiteAuditAiAssessment],
 ) -> ImportStats:
-    """
-    Insert new AI assessments and update existing AI assessments.
-
-    An assessment is identified through website_audit_result_id because
-    every audit result can have only one AI assessment.
-    """
+    """Insert, update or skip website audit AI assessments."""
     stats = ImportStats()
 
     for incoming in records:
@@ -116,7 +102,6 @@ def upsert_ai_assessments(
             continue
 
         if update_model_fields(existing, incoming):
-            session.add(existing)
             stats.updated += 1
         else:
             stats.unchanged += 1

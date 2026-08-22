@@ -1,3 +1,6 @@
+"""Validate Adminer SQL dumps and imported records."""
+
+import re
 from typing import Any, TypeVar
 
 from pydantic import ValidationError
@@ -10,10 +13,15 @@ from app.db.models import (
 
 
 class ImportValidationError(Exception):
-    """Raised when an imported record does not match the expected model."""
+    """Raised when imported data does not match the expected format."""
 
 
 ModelType = TypeVar("ModelType", bound=SQLModel)
+
+ALLOWED_IMPORT_TABLES = {
+    "website_audit_results",
+    "website_audit_ai_assessment",
+}
 
 ALLOWED_CONTACT_PRIORITIES = {
     "hoch",
@@ -21,6 +29,103 @@ ALLOWED_CONTACT_PRIORITIES = {
     "tief",
     "kein_kontakt",
 }
+
+DISALLOWED_SQL_PATTERN = re.compile(
+    r"""
+    ^\s*
+    (?P<statement>
+        CREATE
+        | DROP
+        | ALTER
+        | TRUNCATE
+        | DELETE
+        | UPDATE
+        | COPY
+        | MERGE
+        | SELECT\s+(?:pg_catalog\.)?setval
+        | BEGIN
+        | COMMIT
+        | ROLLBACK
+        | START\s+TRANSACTION
+        | GRANT
+        | REVOKE
+        | VACUUM
+        | ANALYZE
+        | LOCK
+        | CALL
+        | DO
+        | SET\s+ROLE
+        | SET\s+SESSION\s+AUTHORIZATION
+        | SET\s+search_path
+    )
+    (?=\s|;)
+    """,
+    flags=re.IGNORECASE | re.MULTILINE | re.VERBOSE,
+)
+
+INSERT_TABLE_PATTERN = re.compile(
+    r"""
+    \bINSERT\s+INTO\s+
+    (?:
+        (?:"public"|public)
+        \s*\.\s*
+    )?
+    (?:
+        "(?P<quoted_table>[a-z_][a-z0-9_]*)"
+        |
+        (?P<plain_table>[a-z_][a-z0-9_]*)
+    )
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
+)
+
+
+def validate_sql_dump(sql_content: str) -> None:
+    """
+    Validate that the SQL dump only inserts data into allowed tables.
+    """
+    disallowed_match = DISALLOWED_SQL_PATTERN.search(sql_content)
+
+    if disallowed_match:
+        statement = disallowed_match.group("statement").upper()
+
+        raise ImportValidationError(
+            f"SQL import contains a disallowed statement: {statement}"
+        )
+
+    imported_tables: set[str] = set()
+
+    for match in INSERT_TABLE_PATTERN.finditer(sql_content):
+        table_name = (
+            match.group("quoted_table")
+            or match.group("plain_table")
+        )
+
+        if table_name is not None:
+            imported_tables.add(table_name.lower())
+
+    if not imported_tables:
+        raise ImportValidationError(
+            "SQL import does not contain any INSERT statements"
+        )
+
+    unsupported_tables = imported_tables - ALLOWED_IMPORT_TABLES
+
+    if unsupported_tables:
+        tables = ", ".join(sorted(unsupported_tables))
+
+        raise ImportValidationError(
+            f"SQL import contains unsupported tables: {tables}"
+        )
+
+    missing_tables = ALLOWED_IMPORT_TABLES - imported_tables
+
+    if missing_tables:
+        tables = ", ".join(sorted(missing_tables))
+
+        raise ImportValidationError(
+            f"SQL import is missing required tables: {tables}"
+        )
 
 
 def validate_records(
@@ -30,9 +135,6 @@ def validate_records(
 ) -> list[ModelType]:
     """
     Validate imported records against a SQLModel model.
-
-    Unknown fields are rejected to prevent silently losing data during
-    an import after the source schema has changed.
     """
     validated_records: list[ModelType] = []
     allowed_fields = set(model_class.model_fields)
@@ -42,6 +144,7 @@ def validate_records(
 
         if unknown_fields:
             fields = ", ".join(sorted(unknown_fields))
+
             raise ImportValidationError(
                 f"Record {index}: unknown fields: {fields}"
             )
@@ -50,6 +153,7 @@ def validate_records(
 
         if missing_fields:
             fields = ", ".join(sorted(missing_fields))
+
             raise ImportValidationError(
                 f"Record {index}: required fields missing: {fields}"
             )
@@ -62,10 +166,11 @@ def validate_records(
 
         if null_fields:
             fields = ", ".join(sorted(null_fields))
+
             raise ImportValidationError(
                 f"Record {index}: required fields cannot be null: {fields}"
             )
-            
+
         try:
             validated_record = model_class.model_validate(record)
         except ValidationError as error:
@@ -81,7 +186,7 @@ def validate_records(
 def validate_audit_results(
     records: list[dict[str, Any]],
 ) -> list[WebsiteAuditResult]:
-    """Validate records for the website_audit_results table."""
+    """Validate website audit result records."""
     return validate_records(
         records=records,
         model_class=WebsiteAuditResult,
@@ -92,7 +197,7 @@ def validate_audit_results(
 def validate_ai_assessments(
     records: list[dict[str, Any]],
 ) -> list[WebsiteAuditAiAssessment]:
-    """Validate records for the website_audit_ai_assessment table."""
+    """Validate website audit AI assessment records."""
     assessments = validate_records(
         records=records,
         model_class=WebsiteAuditAiAssessment,
