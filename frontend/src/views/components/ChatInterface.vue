@@ -128,17 +128,6 @@ async function scrollToBottom() {
 </script>
 
 <template>
-  <main class="page">
-    <section class="intro">
-      <RouterLink to="/" class="back-link">
-        ← Zurück zur Übersicht
-      </RouterLink>
-
-      <p class="eyebrow">Chat-Interface</p>
-      <h1>Chat Agent</h1>
-      <p>Chat Interface für das Streaming-FastAPI-Backend.</p>
-    </section>
-
     <section class="widget">
       <header class="widget-header">
         <div>
@@ -177,5 +166,5 @@ async function scrollToBottom() {
         <button type="submit" :disabled="isRunning">Send</button>
       </form>
     </section>
-  </main>
+
 </template>

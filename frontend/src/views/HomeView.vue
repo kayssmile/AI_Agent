@@ -11,12 +11,22 @@ import { RouterLink } from "vue-router";
     </section>
 
     <section class="application-grid">
-      <RouterLink to="/chat-interface" class="application-card">
+      <RouterLink to="/chat" class="application-card">
         <div class="application-card-icon" aria-hidden="true">💬</div>
 
         <div>
           <h2>Chat-Interface</h2>
           <p>Öffne das Interface für die Kommunikation mit dem Agenten.</p>
+        </div>
+
+        <span class="application-card-arrow" aria-hidden="true">→</span>
+      </RouterLink>
+      <RouterLink to="/automated-outreach" class="application-card">
+        <div class="application-card-icon" aria-hidden="true">🤖</div>
+
+        <div>
+          <h2>Automated Outreach</h2>
+          <p>Verwende den Agenten für automatisierte Kontaktanfragen.</p>
         </div>
 
         <span class="application-card-arrow" aria-hidden="true">→</span>

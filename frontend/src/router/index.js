@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 import HomeView from "../views/HomeView.vue";
-import ChatInterfaceView from "../views/ChatInterface.vue";
+import ChatView from "../views/Chat.vue";
+import AutomatedOutreachView from "../views/AutomatedOutreach.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -12,10 +13,15 @@ const router = createRouter({
       component: HomeView,
     },
     {
-      path: "/chat-interface",
-      name: "chat-interface",
-      component: ChatInterfaceView,
+      path: "/chat",
+      name: "chat",
+      component: ChatView,
     },
+    {
+      path: "/automated-outreach",
+      name: "automated-outreach",
+      component: AutomatedOutreachView,
+    }
   ],
 });
 
