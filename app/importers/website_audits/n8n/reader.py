@@ -29,16 +29,12 @@ def read_sql_dump(file_path: str | Path) -> str:
         raise ImportFileError(f"Import path is not a file: {path}")
 
     if path.suffix.lower() != ".sql":
-        raise ImportFileError(
-            f"Import file must have the .sql extension: {path}"
-        )
+        raise ImportFileError(f"Import file must have the .sql extension: {path}")
 
     try:
         sql_content = path.read_text(encoding="utf-8-sig")
     except OSError as error:
-        raise ImportFileError(
-            f"Could not read import file {path}: {error}"
-        ) from error
+        raise ImportFileError(f"Could not read import file {path}: {error}") from error
 
     if not sql_content.strip():
         raise ImportFileError(f"Import file is empty: {path}")

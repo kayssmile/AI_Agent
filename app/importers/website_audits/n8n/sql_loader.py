@@ -7,10 +7,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlmodel import Session
 
-from app.importers.website_audits.n8n.validator import (
-    INSERT_TABLE_PATTERN,
-    validate_sql_dump,
-)
+from app.importers.website_audits.n8n.validator import INSERT_TABLE_PATTERN, validate_sql_dump
 
 
 @dataclass
@@ -21,12 +18,7 @@ class LoadedImport:
     ai_assessments: list[dict[str, Any]]
 
 
-TEMP_TABLES = {
-    "website_audit_results": "n8n_import_website_audit_results",
-    "website_audit_ai_assessment": (
-        "n8n_import_website_audit_ai_assessment"
-    ),
-}
+TEMP_TABLES = {"website_audit_results": "n8n_import_website_audit_results", "website_audit_ai_assessment": ("n8n_import_website_audit_ai_assessment")}
 
 
 def redirect_insert_targets(sql_content: str) -> str:
@@ -35,10 +27,7 @@ def redirect_insert_targets(sql_content: str) -> str:
     """
 
     def replace_target(match: re.Match[str]) -> str:
-        source_table = (
-            match.group("quoted_table")
-            or match.group("plain_table")
-        )
+        source_table = match.group("quoted_table") or match.group("plain_table")
 
         if source_table is None:
             raise ValueError("Could not determine INSERT table")
@@ -77,10 +66,7 @@ def create_temporary_tables(session: Session) -> None:
     )
 
 
-def execute_sql_dump(
-    session: Session,
-    sql_content: str,
-) -> None:
+def execute_sql_dump(session: Session, sql_content: str) -> None:
     """Execute redirected Adminer inserts in the current transaction."""
     sqlalchemy_connection = session.connection()
     pooled_connection = sqlalchemy_connection.connection
@@ -120,22 +106,10 @@ def read_temporary_records(session: Session) -> LoadedImport:
         .all()
     )
 
-    return LoadedImport(
-        audit_results=[
-            dict(record)
-            for record in result_rows
-        ],
-        ai_assessments=[
-            dict(record)
-            for record in assessment_rows
-        ],
-    )
+    return LoadedImport(audit_results=[dict(record) for record in result_rows], ai_assessments=[dict(record) for record in assessment_rows])
 
 
-def load_sql_dump(
-    session: Session,
-    sql_content: str,
-) -> LoadedImport:
+def load_sql_dump(session: Session, sql_content: str) -> LoadedImport:
     """
     Validate and load an Adminer dump into temporary tables.
 

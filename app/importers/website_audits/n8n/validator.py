@@ -6,10 +6,7 @@ from typing import Any, TypeVar
 from pydantic import ValidationError
 from sqlmodel import SQLModel
 
-from app.db.models import (
-    WebsiteAuditAiAssessment,
-    WebsiteAuditResult,
-)
+from app.db.models import WebsiteAuditAiAssessment, WebsiteAuditResult
 
 
 class ImportValidationError(Exception):
@@ -18,17 +15,9 @@ class ImportValidationError(Exception):
 
 ModelType = TypeVar("ModelType", bound=SQLModel)
 
-ALLOWED_IMPORT_TABLES = {
-    "website_audit_results",
-    "website_audit_ai_assessment",
-}
+ALLOWED_IMPORT_TABLES = {"website_audit_results", "website_audit_ai_assessment"}
 
-ALLOWED_CONTACT_PRIORITIES = {
-    "hoch",
-    "mittel",
-    "tief",
-    "kein_kontakt",
-}
+ALLOWED_CONTACT_PRIORITIES = {"hoch", "mittel", "tief", "kein_kontakt"}
 
 DISALLOWED_SQL_PATTERN = re.compile(
     r"""
@@ -89,50 +78,35 @@ def validate_sql_dump(sql_content: str) -> None:
     if disallowed_match:
         statement = disallowed_match.group("statement").upper()
 
-        raise ImportValidationError(
-            f"SQL import contains a disallowed statement: {statement}"
-        )
+        raise ImportValidationError(f"SQL import contains a disallowed statement: {statement}")
 
     imported_tables: set[str] = set()
 
     for match in INSERT_TABLE_PATTERN.finditer(sql_content):
-        table_name = (
-            match.group("quoted_table")
-            or match.group("plain_table")
-        )
+        table_name = match.group("quoted_table") or match.group("plain_table")
 
         if table_name is not None:
             imported_tables.add(table_name.lower())
 
     if not imported_tables:
-        raise ImportValidationError(
-            "SQL import does not contain any INSERT statements"
-        )
+        raise ImportValidationError("SQL import does not contain any INSERT statements")
 
     unsupported_tables = imported_tables - ALLOWED_IMPORT_TABLES
 
     if unsupported_tables:
         tables = ", ".join(sorted(unsupported_tables))
 
-        raise ImportValidationError(
-            f"SQL import contains unsupported tables: {tables}"
-        )
+        raise ImportValidationError(f"SQL import contains unsupported tables: {tables}")
 
     missing_tables = ALLOWED_IMPORT_TABLES - imported_tables
 
     if missing_tables:
         tables = ", ".join(sorted(missing_tables))
 
-        raise ImportValidationError(
-            f"SQL import is missing required tables: {tables}"
-        )
+        raise ImportValidationError(f"SQL import is missing required tables: {tables}")
 
 
-def validate_records(
-    records: list[dict[str, Any]],
-    model_class: type[ModelType],
-    required_fields: set[str],
-) -> list[ModelType]:
+def validate_records(records: list[dict[str, Any]], model_class: type[ModelType], required_fields: set[str]) -> list[ModelType]:
     """
     Validate imported records against a SQLModel model.
     """
@@ -145,74 +119,45 @@ def validate_records(
         if unknown_fields:
             fields = ", ".join(sorted(unknown_fields))
 
-            raise ImportValidationError(
-                f"Record {index}: unknown fields: {fields}"
-            )
+            raise ImportValidationError(f"Record {index}: unknown fields: {fields}")
 
         missing_fields = required_fields - set(record)
 
         if missing_fields:
             fields = ", ".join(sorted(missing_fields))
 
-            raise ImportValidationError(
-                f"Record {index}: required fields missing: {fields}"
-            )
+            raise ImportValidationError(f"Record {index}: required fields missing: {fields}")
 
-        null_fields = {
-            field
-            for field in required_fields
-            if record.get(field) is None
-        }
+        null_fields = {field for field in required_fields if record.get(field) is None}
 
         if null_fields:
             fields = ", ".join(sorted(null_fields))
 
-            raise ImportValidationError(
-                f"Record {index}: required fields cannot be null: {fields}"
-            )
+            raise ImportValidationError(f"Record {index}: required fields cannot be null: {fields}")
 
         try:
             validated_record = model_class.model_validate(record)
         except ValidationError as error:
-            raise ImportValidationError(
-                f"Record {index} is invalid: {error}"
-            ) from error
+            raise ImportValidationError(f"Record {index} is invalid: {error}") from error
 
         validated_records.append(validated_record)
 
     return validated_records
 
 
-def validate_audit_results(
-    records: list[dict[str, Any]],
-) -> list[WebsiteAuditResult]:
+def validate_audit_results(records: list[dict[str, Any]]) -> list[WebsiteAuditResult]:
     """Validate website audit result records."""
-    return validate_records(
-        records=records,
-        model_class=WebsiteAuditResult,
-        required_fields={"id", "run_id", "url"},
-    )
+    return validate_records(records=records, model_class=WebsiteAuditResult, required_fields={"id", "run_id", "url"})
 
 
-def validate_ai_assessments(
-    records: list[dict[str, Any]],
-) -> list[WebsiteAuditAiAssessment]:
+def validate_ai_assessments(records: list[dict[str, Any]]) -> list[WebsiteAuditAiAssessment]:
     """Validate website audit AI assessment records."""
-    assessments = validate_records(
-        records=records,
-        model_class=WebsiteAuditAiAssessment,
-        required_fields={"id", "website_audit_result_id"},
-    )
+    assessments = validate_records(records=records, model_class=WebsiteAuditAiAssessment, required_fields={"id", "website_audit_result_id"})
 
     for index, assessment in enumerate(assessments):
         priority = assessment.kontakt_prioritaet
 
-        if (
-            priority is not None
-            and priority not in ALLOWED_CONTACT_PRIORITIES
-        ):
-            raise ImportValidationError(
-                f"Record {index}: invalid kontakt_prioritaet: {priority}"
-            )
+        if priority is not None and priority not in ALLOWED_CONTACT_PRIORITIES:
+            raise ImportValidationError(f"Record {index}: invalid kontakt_prioritaet: {priority}")
 
     return assessments

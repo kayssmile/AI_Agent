@@ -7,9 +7,7 @@ def expected_contains_score(output: str, target: dict | None = None) -> int:
     expected = target.get("expected_contains", [])
     normalized_output = output.lower()
 
-    return int(
-        all(item.lower() in normalized_output for item in expected)
-    )
+    return int(all(item.lower() in normalized_output for item in expected))
 
 
 def golden_expected_score(output: str, target: dict | None = None) -> int:
@@ -45,9 +43,7 @@ def forbidden_contains_score(output: str, target: dict | None = None) -> int:
     forbidden = target.get("forbidden_contains", [])
     normalized_output = output.lower()
 
-    return int(
-        all(item.lower() not in normalized_output for item in forbidden)
-    )
+    return int(all(item.lower() not in normalized_output for item in forbidden))
 
 
 def negative_expected_score(output: str, target: dict | None = None) -> int:
@@ -109,6 +105,4 @@ def expected_any_score(output: str, target: dict | None = None) -> int:
 
     output_lower = output.lower()
 
-    return int(
-        any(item.lower() in output_lower for item in expected)
-    )
+    return int(any(item.lower() in output_lower for item in expected))

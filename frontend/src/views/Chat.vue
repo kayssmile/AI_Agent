@@ -19,7 +19,11 @@ import ChatInterface from "./components/ChatInterface.vue";
     </section>
 
  
-    <ChatInterface />
+    <ChatInterface
+      api-endpoint="/chat/stream"
+      title="General Chat"
+      initial-message="Wie kann ich dir helfen?"
+    />
    
   </main>
 </template>

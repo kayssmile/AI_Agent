@@ -2,6 +2,22 @@
 import { nextTick, ref } from "vue";
 import { RouterLink } from "vue-router";
 
+const props = defineProps({
+  apiEndpoint: {
+    type: String,
+    required: true,
+  },
+  title: {
+    type: String,
+    default: "Agent",
+  },
+  initialMessage: {
+    type: String,
+    default: "",
+  },
+});
+
+
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8010";
 const apiKey = import.meta.env.VITE_API_KEY ?? "change-me";
 
@@ -10,12 +26,16 @@ const isRunning = ref(false);
 const status = ref("Ready");
 const statusState = ref("idle");
 const messagesElement = ref(null);
-const messages = ref([
-  {
-    role: "assistant",
-    content: "Send a message to test the streaming backend.",
-  },
-]);
+const messages = ref(
+  props.initialMessage
+    ? [
+        {
+          role: "assistant",
+          content: props.initialMessage,
+        },
+      ]
+    : [],
+);
 
 async function sendMessage() {
   const userMessage = input.value.trim();
@@ -40,9 +60,10 @@ async function sendMessage() {
   const assistantMessage = messages.value[messages.value.length - 1];
 
   await scrollToBottom();
+  const requestUrl = `${apiBaseUrl}${props.apiEndpoint}`;
 
   try {
-    const response = await fetch(`${apiBaseUrl}/chat/stream`, {
+    const response = await fetch(requestUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -70,8 +91,7 @@ async function sendMessage() {
 
     setStatus("idle", "Ready");
   } catch (error) {
-    assistantMessage.content =
-      "The request failed. Check the backend logs and API key.";
+    assistantMessage.content = error.message || "The request failed.";
     setStatus("error", error.message);
   } finally {
     isRunning.value = false;
@@ -107,6 +127,10 @@ async function readStream(body, onChunk) {
 
       const payload = JSON.parse(rawData);
 
+      if (payload.type === "error") {
+        throw new Error(payload.data);
+      }
+
       if (payload.type === "token" || payload.type === "status") {
         await onChunk(payload);
       }
@@ -131,7 +155,7 @@ async function scrollToBottom() {
     <section class="widget">
       <header class="widget-header">
         <div>
-          <strong>Support Agent</strong>
+          <strong>{{ props.title ?? "Agent" }}</strong>
           <small :data-state="statusState">{{ status }}</small>
         </div>
         <button type="button" disabled>Upload</button>
@@ -162,6 +186,7 @@ async function scrollToBottom() {
           rows="3"
           placeholder="Ask the agent..."
           :disabled="isRunning"
+          @keydown.enter.exact.prevent="sendMessage"
         />
         <button type="submit" :disabled="isRunning">Send</button>
       </form>

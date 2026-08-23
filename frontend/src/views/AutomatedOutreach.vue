@@ -16,8 +16,11 @@ import ChatInterface from "./components/ChatInterface.vue";
       
     </section>
 
-    <ChatInterface />
-
+    <ChatInterface
+      api-endpoint="/chat/website-audit-outreach/stream"
+      title="Automated Outreach"
+      initial-message="Wie kann ich dir helfen?"
+    />
    
   </main>
 </template>

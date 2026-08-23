@@ -4,6 +4,7 @@ The class exists so routes can later depend on rate limiting without changing
 their public shape. The current implementation allows every request.
 """
 
+
 class RateLimiter:
     """No-op rate limiter used until a real implementation is added."""
 

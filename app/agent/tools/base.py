@@ -31,10 +31,7 @@ class ToolResult:
     data: dict[str, Any] | None = None
 
 
-ToolHandler = Callable[
-    [BaseModel, ToolContext],
-    ToolResult,
-]
+ToolHandler = Callable[[BaseModel, ToolContext], ToolResult]
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,31 +54,17 @@ class AgentTool:
             raise ValueError("Tool description cannot be empty")
 
         if not issubclass(self.input_schema, BaseModel):
-            raise TypeError(
-                "Tool input_schema must inherit from BaseModel"
-            )
+            raise TypeError("Tool input_schema must inherit from BaseModel")
 
         if self.is_mutating and not self.requires_approval:
-            raise ValueError(
-                "Mutating tools must require approval"
-            )
+            raise ValueError("Mutating tools must require approval")
 
-    def validate_arguments(
-        self,
-        arguments: dict[str, Any],
-    ) -> BaseModel:
+    def validate_arguments(self, arguments: dict[str, Any]) -> BaseModel:
         """Validate raw model arguments against the tool schema."""
         return self.input_schema.model_validate(arguments)
 
-    def execute(
-        self,
-        arguments: dict[str, Any],
-        context: ToolContext,
-    ) -> ToolResult:
+    def execute(self, arguments: dict[str, Any], context: ToolContext) -> ToolResult:
         """Validate arguments and execute the tool handler."""
         validated_arguments = self.validate_arguments(arguments)
 
-        return self.handler(
-            validated_arguments,
-            context,
-        )
+        return self.handler(validated_arguments, context)

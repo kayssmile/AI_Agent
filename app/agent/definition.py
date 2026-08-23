@@ -38,11 +38,7 @@ class AgentDefinition:
             raise ValueError("Agent instructions cannot be empty")
 
         if self.max_tool_rounds < 1:
-            raise ValueError(
-                "Agent max_tool_rounds must be at least 1"
-            )
+            raise ValueError("Agent max_tool_rounds must be at least 1")
 
         if len(set(self.tool_names)) != len(self.tool_names):
-            raise ValueError(
-                "Agent tool_names cannot contain duplicates"
-            )
+            raise ValueError("Agent tool_names cannot contain duplicates")

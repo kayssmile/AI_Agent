@@ -3,12 +3,9 @@
 from dataclasses import dataclass
 from typing import TypeVar
 
-from sqlmodel import SQLModel, Session, select
+from sqlmodel import Session, SQLModel, select
 
-from app.db.models import (
-    WebsiteAuditAiAssessment,
-    WebsiteAuditResult,
-)
+from app.db.models import WebsiteAuditAiAssessment, WebsiteAuditResult
 
 
 @dataclass
@@ -23,10 +20,7 @@ class ImportStats:
 ModelType = TypeVar("ModelType", bound=SQLModel)
 
 
-def update_model_fields(
-    existing: ModelType,
-    incoming: ModelType,
-) -> bool:
+def update_model_fields(existing: ModelType, incoming: ModelType) -> bool:
     """
     Copy changed fields without changing the primary key.
 
@@ -52,10 +46,7 @@ def update_model_fields(
     return has_changes
 
 
-def upsert_audit_results(
-    session: Session,
-    records: list[WebsiteAuditResult],
-) -> ImportStats:
+def upsert_audit_results(session: Session, records: list[WebsiteAuditResult]) -> ImportStats:
     """Insert, update or skip website audit results."""
     stats = ImportStats()
 
@@ -78,10 +69,7 @@ def upsert_audit_results(
     return stats
 
 
-def upsert_ai_assessments(
-    session: Session,
-    records: list[WebsiteAuditAiAssessment],
-) -> ImportStats:
+def upsert_ai_assessments(session: Session, records: list[WebsiteAuditAiAssessment]) -> ImportStats:
     """Insert, update or skip website audit AI assessments."""
     stats = ImportStats()
 
@@ -89,10 +77,7 @@ def upsert_ai_assessments(
         if incoming.id is None:
             raise ValueError("AI assessment ID cannot be null")
 
-        statement = select(WebsiteAuditAiAssessment).where(
-            WebsiteAuditAiAssessment.website_audit_result_id
-            == incoming.website_audit_result_id
-        )
+        statement = select(WebsiteAuditAiAssessment).where(WebsiteAuditAiAssessment.website_audit_result_id == incoming.website_audit_result_id)
 
         existing = session.exec(statement).one_or_none()
 

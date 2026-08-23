@@ -20,24 +20,16 @@ class AgentNotFoundError(AgentRegistryError):
 class AgentRegistry:
     """Register and resolve agent definitions by their unique keys."""
 
-    def __init__(
-        self,
-        definitions: Iterable[AgentDefinition] | None = None,
-    ) -> None:
+    def __init__(self, definitions: Iterable[AgentDefinition] | None = None) -> None:
         self._definitions: dict[str, AgentDefinition] = {}
 
         for definition in definitions or ():
             self.register(definition)
 
-    def register(
-        self,
-        definition: AgentDefinition,
-    ) -> None:
+    def register(self, definition: AgentDefinition) -> None:
         """Register one agent definition."""
         if definition.key in self._definitions:
-            raise AgentAlreadyRegisteredError(
-                f"Agent is already registered: {definition.key}"
-            )
+            raise AgentAlreadyRegisteredError(f"Agent is already registered: {definition.key}")
 
         self._definitions[definition.key] = definition
 
@@ -46,9 +38,7 @@ class AgentRegistry:
         try:
             return self._definitions[key]
         except KeyError as error:
-            raise AgentNotFoundError(
-                f"Agent is not registered: {key}"
-            ) from error
+            raise AgentNotFoundError(f"Agent is not registered: {key}") from error
 
     def contains(self, key: str) -> bool:
         """Return whether an agent definition is registered."""

@@ -15,19 +15,13 @@ class Settings(BaseSettings):
     app_name: str = "Agennt Runner"
     app_env: str = "development"
     log_level: str = "INFO"
-    cors_origins: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ]
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # This protects your own backend endpoints. It is not the OpenAI API key.
     api_key: str = "change-me"
 
     # PostgreSQL connection inside the Docker Compose network.
-    database_url: str = (
-    "postgresql+psycopg://"
-    "ai_engineering:change-me@db:5432/ai_engineering"
-    )
+    database_url: str = "postgresql+psycopg://ai_engineering:change-me@db:5432/ai_engineering"
 
     # Laminar tracing/evals. The project API key is optional so local dev still
     # works without tracing.

@@ -2,7 +2,6 @@
 
 from app.agent.definition import AgentDefinition
 
-
 GENERAL_CHAT_PROMPT = """
 Du bist ein hilfreicher, Chat Bot.
 

@@ -40,3 +40,4 @@ wrapt==1.17.3
 sqlmodel
 alembic
 psycopg[binary]
+ruff
