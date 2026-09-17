@@ -19,9 +19,41 @@ ALLOWED_IMPORT_TABLES = {"website_audit_results", "website_audit_ai_assessment"}
 
 ALLOWED_CONTACT_PRIORITIES = {"hoch", "mittel", "tief", "kein_kontakt"}
 
+SQL_NON_CODE_PATTERN = re.compile(
+    r"""
+    --[^\r\n]*                             # SQL-Zeilenkommentar
+    |
+    /\*.*?\*/                              # SQL-Blockkommentar
+    |
+    (?P<dollar_tag>
+        \$(?:[a-z_][a-z0-9_]*)?\$
+    )
+    .*?
+    (?P=dollar_tag)                        # PostgreSQL-Dollar-String
+    |
+    [eE]'(?:\\.|''|[^'])*'                 # PostgreSQL-Escape-String
+    |
+    '(?:''|[^'])*'                         # normaler SQL-String
+    """,
+    flags=re.IGNORECASE | re.DOTALL | re.VERBOSE,
+)
+
+
+def mask_sql_non_code(sql_content: str) -> str:
+    """
+    Replace strings and comments with spaces while preserving positions
+    and line breaks.
+    """
+
+    def mask_match(match: re.Match[str]) -> str:
+        return re.sub(r"[^\r\n]", " ", match.group(0))
+
+    return SQL_NON_CODE_PATTERN.sub(mask_match, sql_content)
+
+
 DISALLOWED_SQL_PATTERN = re.compile(
     r"""
-    ^\s*
+    ^[ \t]*
     (?P<statement>
         CREATE
         | DROP
@@ -73,37 +105,48 @@ def validate_sql_dump(sql_content: str) -> None:
     """
     Validate that the SQL dump only inserts data into allowed tables.
     """
-    disallowed_match = DISALLOWED_SQL_PATTERN.search(sql_content)
+    sql_code = mask_sql_non_code(sql_content)
+
+    disallowed_match = DISALLOWED_SQL_PATTERN.search(sql_code)
 
     if disallowed_match:
         statement = disallowed_match.group("statement").upper()
 
-        raise ImportValidationError(f"SQL import contains a disallowed statement: {statement}")
+        raise ImportValidationError(
+            f"SQL import contains a disallowed statement: {statement}"
+        )
 
     imported_tables: set[str] = set()
 
-    for match in INSERT_TABLE_PATTERN.finditer(sql_content):
+    # Wichtig: im maskierten SQL suchen, nicht im ursprünglichen Inhalt.
+    for match in INSERT_TABLE_PATTERN.finditer(sql_code):
         table_name = match.group("quoted_table") or match.group("plain_table")
 
         if table_name is not None:
             imported_tables.add(table_name.lower())
 
     if not imported_tables:
-        raise ImportValidationError("SQL import does not contain any INSERT statements")
+        raise ImportValidationError(
+            "SQL import does not contain any INSERT statements"
+        )
 
     unsupported_tables = imported_tables - ALLOWED_IMPORT_TABLES
 
     if unsupported_tables:
         tables = ", ".join(sorted(unsupported_tables))
 
-        raise ImportValidationError(f"SQL import contains unsupported tables: {tables}")
+        raise ImportValidationError(
+            f"SQL import contains unsupported tables: {tables}"
+        )
 
     missing_tables = ALLOWED_IMPORT_TABLES - imported_tables
 
     if missing_tables:
         tables = ", ".join(sorted(missing_tables))
 
-        raise ImportValidationError(f"SQL import is missing required tables: {tables}")
+        raise ImportValidationError(
+            f"SQL import is missing required tables: {tables}"
+        )
 
 
 def validate_records(records: list[dict[str, Any]], model_class: type[ModelType], required_fields: set[str]) -> list[ModelType]:

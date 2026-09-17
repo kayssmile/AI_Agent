@@ -7,7 +7,11 @@ from typing import Any
 from sqlalchemy import text
 from sqlmodel import Session
 
-from app.importers.website_audits.n8n.validator import INSERT_TABLE_PATTERN, validate_sql_dump
+from app.importers.website_audits.n8n.validator import (
+    INSERT_TABLE_PATTERN,
+    mask_sql_non_code,
+    validate_sql_dump,
+)
 
 
 @dataclass
@@ -23,10 +27,14 @@ TEMP_TABLES = {"website_audit_results": "n8n_import_website_audit_results", "web
 
 def redirect_insert_targets(sql_content: str) -> str:
     """
-    Redirect Adminer inserts to temporary PostgreSQL tables.
+    Redirect real Adminer INSERT targets to temporary PostgreSQL tables.
     """
+    sql_code = mask_sql_non_code(sql_content)
 
-    def replace_target(match: re.Match[str]) -> str:
+    parts: list[str] = []
+    last_end = 0
+
+    for match in INSERT_TABLE_PATTERN.finditer(sql_code):
         source_table = match.group("quoted_table") or match.group("plain_table")
 
         if source_table is None:
@@ -34,9 +42,15 @@ def redirect_insert_targets(sql_content: str) -> str:
 
         temporary_table = TEMP_TABLES[source_table.lower()]
 
-        return f'INSERT INTO pg_temp."{temporary_table}"'
+        # Die Positionen stimmen mit sql_content überein, weil die
+        # Maskierung die Länge des Textes nicht verändert.
+        parts.append(sql_content[last_end : match.start()])
+        parts.append(f'INSERT INTO pg_temp."{temporary_table}"')
+        last_end = match.end()
 
-    return INSERT_TABLE_PATTERN.sub(replace_target, sql_content)
+    parts.append(sql_content[last_end:])
+
+    return "".join(parts)
 
 
 def create_temporary_tables(session: Session) -> None:
