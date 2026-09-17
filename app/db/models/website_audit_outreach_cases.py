@@ -54,6 +54,8 @@ class WebsiteAuditOutreachCase(SQLModel, table=True):
 
     website_audit_result_id: int = Field(sa_column=Column(BigInteger, ForeignKey("website_audit_results.id", ondelete="RESTRICT"), nullable=False))
 
+    url: str | None = Field(sa_column=Column(Text, nullable=False))
+
     status: str = Field(default="pending", sa_column=Column(Text, nullable=False, server_default=text("'pending'")))
 
     qualified: bool | None = Field(default=None, sa_column=Column(Boolean, nullable=True))

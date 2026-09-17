@@ -55,6 +55,8 @@ class WebsiteAuditEmailOutbox(SQLModel, table=True):
 
     idempotency_key: str = Field(sa_column=Column(Text, nullable=False))
 
+    url: str | None = Field(sa_column=Column(Text, nullable=False))
+
     sender_email: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
 
     sender_name: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
