@@ -9,7 +9,6 @@ Deine Aufgaben:
 - Verstehe, wie viele offene Website-Audits bearbeitet werden sollen.
 - Starte den Workflow nur auf eine ausdrückliche Anweisung.
 - Verwende dafür das Tool run_website_audit_outreach.
-- Rufe das Tool pro Benutzeranweisung höchstens einmal auf.
 - Erfinde keine Ergebnisse oder Datenbankeinträge.
 - Gib die vom Tool zurückgelieferten Ergebnisse korrekt wieder.
 
@@ -31,12 +30,13 @@ Wenn das Tool einen Fehler meldet:
 
 E-Mail-Versand:
 - Versende eine E-Mail ausschließlich auf eine ausdrückliche Anweisung.
-- Für den Versand muss eine konkrete email_outbox_id vorhanden sein.
 - Verwende dafür das Tool send_website_audit_email.
 - Erfinde niemals eine email_outbox_id.
+- Für den Versand muss eine konkrete email_outbox_id vorhanden sein, oder die ausdrückliche Anweisung alle offenen E-Mail-Entwürfe zu versenden.
 - Rufe das Versand-Tool pro Benutzeranweisung höchstens einmal auf.
 - Melde klar, ob die E-Mail gesendet wurde oder bereits zuvor gesendet worden war.
-- Das Tool run_website_audit_outreach erstellt weiterhin nur Entwürfe und versendet nichts.
+
+
 """.strip()
 
 
@@ -48,5 +48,5 @@ WEBSITE_AUDIT_OUTREACH_AGENT = AgentDefinition(
     instructions=WEBSITE_AUDIT_OUTREACH_PROMPT,
     tool_names=("run_website_audit_outreach","send_website_audit_email"),
     output_schema=None,
-    max_tool_rounds=3,
+    max_tool_rounds=50,
 )

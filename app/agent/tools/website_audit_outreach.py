@@ -31,14 +31,22 @@ def run_website_audit_outreach(input_data: BaseModel, context: ToolContext) -> T
     from app.workflows.website_audit_outreach.evaluator import WebsiteAuditEvaluator
     from app.workflows.website_audit_outreach.workflow import WebsiteAuditOutreachWorkflow
 
-
     runtime = get_agent_runtime()
     evaluator = WebsiteAuditEvaluator(runtime)
+    definition = runtime.get_definition(WebsiteAuditEvaluator.AGENT_KEY)
+    
+    evaluation_metadata = {
+    "agent_key": definition.key,
+    "agent_name": definition.name,
+    "agent_model": definition.model,
+    }
 
+    # Open a database session and run the workflow
     with Session(engine) as session:
         workflow = WebsiteAuditOutreachWorkflow(
             session=session,
             evaluator=evaluator.evaluate,
+            evaluation_metadata=evaluation_metadata,
         )
 
         summary = workflow.run(limit=input_data.limit)
