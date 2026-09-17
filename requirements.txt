@@ -41,3 +41,4 @@ sqlmodel
 alembic
 psycopg[binary]
 ruff
+beautifulsoup4

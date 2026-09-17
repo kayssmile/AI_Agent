@@ -2,7 +2,7 @@ from html import escape
 from string import Template
 from typing import Mapping
 
-from app.services.email.template_repository import load_template
+from app.services.email.helpers import load_template
 
 
 def render_email_template(template_name: str, variables: Mapping[str, object]) -> str:

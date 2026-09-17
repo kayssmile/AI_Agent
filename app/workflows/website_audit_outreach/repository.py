@@ -74,11 +74,12 @@ class WebsiteAuditOutreachRepository:
 
         return WebsiteAuditCandidate(result=audit_result, assessment=ai_assessment)
 
-    def create_case(self, website_audit_result_id: int, recipient_email: str) -> WebsiteAuditOutreachCase:
+    def create_case(self, website_audit_result_id: int, recipient_email: str, url: str) -> WebsiteAuditOutreachCase:
         """Create and claim an outreach case for evaluation."""
         outreach_case = WebsiteAuditOutreachCase(
-            website_audit_result_id=website_audit_result_id, status="evaluating", recipient_email=recipient_email, attempt_count=1, claimed_at=datetime.now(timezone.utc)
+            website_audit_result_id=website_audit_result_id, url=url, status="evaluating", recipient_email=recipient_email, attempt_count=1, claimed_at=datetime.now(timezone.utc)
         )
+
 
         self.session.add(outreach_case)
         self.session.flush()
@@ -133,7 +134,7 @@ class WebsiteAuditOutreachRepository:
         outreach_case.last_error = None
 
     def create_email_draft(
-        self, outreach_case: WebsiteAuditOutreachCase, subject: str, body_html: str, template_variables: dict[str, object], sender_email: str | None = None, sender_name: str | None = None
+        self, outreach_case: WebsiteAuditOutreachCase, subject: str, body_html: str, body_text: str | None, template_variables: dict[str, object], sender_email: str | None = None, sender_name: str | None = None
     ) -> WebsiteAuditEmailOutbox:
         """Create an email draft for one qualified outreach case."""
         if outreach_case.id is None:
@@ -145,13 +146,15 @@ class WebsiteAuditOutreachRepository:
         email_draft = WebsiteAuditEmailOutbox(
             outreach_case_id=outreach_case.id,
             status="draft",
+            url = outreach_case.url,
             idempotency_key=f"website-audit:{outreach_case.website_audit_result_id}:initial-contact:v1",
             sender_email=sender_email,
             sender_name=sender_name,
             recipient_email=outreach_case.recipient_email,
             subject=subject,
             body_html=body_html,
-            template_key="website-audit-initial-contact",
+            body_text=body_text,
+            template_key="website-audit-initial-request",
             template_version="1",
             template_variables=template_variables,
         )

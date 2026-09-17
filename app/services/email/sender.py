@@ -3,7 +3,7 @@
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 from smtplib import SMTP, SMTPRecipientsRefused, SMTP_SSL
 from typing import Protocol
 
@@ -48,7 +48,6 @@ class SmtpEmailSender:
         """Send one email through the configured SMTP server."""
         sender_email = message.sender_email or self.settings.default_sender_email
         sender_name = message.sender_name or self.settings.default_sender_name
-
         email_message = self._create_message(message, sender_email, sender_name)
         refused_recipients = self._send_message(email_message)
 
@@ -74,13 +73,15 @@ class SmtpEmailSender:
         email_message = EmailMessage()
         email_message["From"] = formataddr((sender_name, sender_email))
         email_message["To"] = message.recipient_email
+        email_message["Date"] = formatdate(localtime=False, usegmt=True)
         email_message["Subject"] = message.subject
-        email_message["Message-ID"] = make_msgid()
-
+        email_message["Message-ID"] = make_msgid(domain="kh-web.ch")
         email_message.set_content(message.body_text or "Diese Nachricht enthält eine HTML-Version.")
-
         if message.body_html:
-            email_message.add_alternative(message.body_html, subtype="html")
+            email_message.add_alternative(
+                message.body_html,
+                subtype="html",
+            )
 
         return email_message
 
