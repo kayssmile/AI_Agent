@@ -7,6 +7,8 @@ from app.agent.runtime import AgentRuntime
 from app.workflows.website_audit_outreach.repository import WebsiteAuditCandidate
 from app.workflows.website_audit_outreach.schemas import WebsiteAuditOutreachEvaluation
 
+from app.agent.callbacks import AgentCallbacks
+
 AUDIT_FIELDS = {
     "id",
     "url",
@@ -61,6 +63,7 @@ ASSESSMENT_FIELDS = {
 
 class WebsiteAuditEvaluator:
     """Evaluate one website audit through the configured agent runtime."""
+    AGENT_KEY = "website-audit-evaluator"
 
     def __init__(self, runtime: AgentRuntime) -> None:
         self.runtime = runtime
@@ -81,9 +84,23 @@ class WebsiteAuditEvaluator:
             content="Bewerte die folgenden Website-Audit-Daten:\n" + json.dumps(payload, ensure_ascii=False),
         )
 
+        website_audit_result_id = candidate.result.id
+
+        if website_audit_result_id is None:
+            raise ValueError(
+                "Website audit must have an ID before evaluation"
+            )
+
+        callbacks = AgentCallbacks(
+            metadata={
+                "website_audit_result_id": website_audit_result_id,
+            }
+        )
+
         result = self.runtime.run(
-            agent_key="website-audit-evaluator",
+            agent_key=self.AGENT_KEY,
             messages=[message],
+            callbacks=callbacks,
         )
 
         if not isinstance(result, WebsiteAuditOutreachEvaluation):

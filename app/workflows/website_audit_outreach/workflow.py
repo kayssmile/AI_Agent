@@ -7,6 +7,7 @@ from sqlmodel import Session
 
 from app.db.models import WebsiteAuditOutreachCase
 from app.services.email.renderer import render_email_template
+from app.services.email.helpers import html_to_plain_text
 from app.workflows.website_audit_outreach.repository import WebsiteAuditCandidate, WebsiteAuditOutreachRepository
 from app.workflows.website_audit_outreach.schemas import WebsiteAuditOutreachEvaluation
 
@@ -17,10 +18,11 @@ ProcessingResult = Literal["drafts_created", "rejected"]
 class WebsiteAuditOutreachWorkflow:
     """Process pending website audits and prepare email drafts."""
 
-    def __init__(self, session: Session, evaluator: EvaluationHandler) -> None:
+    def __init__(self, session: Session, evaluator: EvaluationHandler, evaluation_metadata: Mapping[str, str]) -> None:
         self.session = session
         self.repository = WebsiteAuditOutreachRepository(session)
         self.evaluator = evaluator
+        self.evaluation_metadata = evaluation_metadata
 
     def run(self, limit: int | None = None) -> dict[str, Any]:
         """Process all or a limited number of pending audits."""
@@ -59,7 +61,7 @@ class WebsiteAuditOutreachWorkflow:
                 raise ValueError(f"Website audit not found: {candidate_id}")
 
             recipient_email = self._get_recipient_email(candidate)
-            outreach_case = self.repository.create_case(candidate_id, recipient_email)
+            outreach_case = self.repository.create_case(candidate_id, recipient_email, candidate.result.url)
 
             if outreach_case.id is None:
                 raise RuntimeError("Outreach case did not receive an ID")
@@ -78,9 +80,9 @@ class WebsiteAuditOutreachWorkflow:
                 self.repository.mark_rejected(
                     outreach_case=outreach_case,
                     evaluation=evaluation,
-                    agent_name="Website Audit Evaluator",
-                    agent_model="gpt-5.2",
-                    prompt_version="1",
+                    agent_name=self.evaluation_metadata["agent_name"],
+                    agent_model=self.evaluation_metadata["agent_model"],
+                    prompt_version="2",
                 )
                 self.session.commit()
                 return "rejected"
@@ -88,21 +90,23 @@ class WebsiteAuditOutreachWorkflow:
             if not evaluation.subject:
                 raise ValueError("Qualified evaluation has no email subject")
 
-            template_variables = self._build_template_variables(evaluation)
-            body_html = render_email_template("website-audit-initial-contact", template_variables)
+            template_variables = self._build_template_variables(evaluation, candidate.result.url)
+            body_html = render_email_template("website-audit-initial-request", template_variables)
+            body_text = html_to_plain_text(body_html)
 
             self.repository.create_email_draft(
                 outreach_case=outreach_case,
                 subject=evaluation.subject,
                 body_html=body_html,
                 template_variables=template_variables,
+                body_text=body_text,
             )
 
             self.repository.mark_draft_ready(
                 outreach_case=outreach_case,
                 evaluation=evaluation,
-                agent_name="Website Audit Evaluator",
-                agent_model="gpt-5.2",
+                agent_name=self.evaluation_metadata["agent_name"],
+                agent_model=self.evaluation_metadata["agent_model"],
                 prompt_version="1",
             )
 
@@ -133,7 +137,7 @@ class WebsiteAuditOutreachWorkflow:
         raise ValueError("Website audit has no usable contact email")
 
     @staticmethod
-    def _build_template_variables(evaluation: WebsiteAuditOutreachEvaluation) -> dict[str, object]:
+    def _build_template_variables(evaluation: WebsiteAuditOutreachEvaluation, url: str) -> dict[str, object]:
         """Return the agent-generated email content."""
         return {
             "greeting": evaluation.greeting,
@@ -141,4 +145,5 @@ class WebsiteAuditOutreachWorkflow:
             "primary_finding": evaluation.primary_finding,
             "recommendation": evaluation.recommendation,
             "call_to_action": evaluation.call_to_action,
+            "url": url,
         }
